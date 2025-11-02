@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'produit_box.dart';
+import '../model/produit.dart';
 import 'add_produit.dart';
+import 'produit_details.dart';
 
 class ProduitsList extends StatefulWidget {
   const ProduitsList({super.key});
@@ -10,43 +12,12 @@ class ProduitsList extends StatefulWidget {
 }
 
 class _ProduitsListState extends State<ProduitsList> {
-  final List<Map<String, dynamic>> _produits = [
-    {'nom': 'Ordinateur', 'sel': false},
-    {'nom': 'Smartphone', 'sel': false},
-    {'nom': 'Clavier', 'sel': false},
-  ];
+  List<Produit> produits = [];
 
-  void _onProduitChanged(bool? value, int index) {
+  void saveProduit(Produit produit) {
     setState(() {
-      _produits[index]['sel'] = value!;
+      produits.add(produit);
     });
-  }
-
-  void _delProduit(int index) {
-    setState(() {
-      _produits.removeAt(index);
-    });
-  }
-
-  void _ajouterProduit(String nom) {
-    setState(() {
-      _produits.add({'nom': nom, 'sel': false});
-    });
-  }
-
-  void _supprimerSelection() {
-    setState(() {
-      _produits.removeWhere((p) => p['sel'] == true);
-    });
-  }
-
-  void _ouvrirDialogAjout() {
-    final controller = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) =>
-          AddProduit(controller: controller, onAdd: _ajouterProduit),
-    );
   }
 
   @override
@@ -54,27 +25,38 @@ class _ProduitsListState extends State<ProduitsList> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Liste des produits'),
-        actions: [
-          IconButton(
-            onPressed: _supprimerSelection,
-            icon: const Icon(Icons.delete_sweep),
-            tooltip: 'Supprimer les produits sélectionnés',
-          ),
-        ],
       ),
-      body: ListView.builder(
-        itemCount: _produits.length,
-        itemBuilder: (context, index) {
-          return ProduitBox(
-            nomProduit: _produits[index]['nom'],
-            selProduit: _produits[index]['sel'],
-            onChanged: (val) => _onProduitChanged(val, index),
-            delProduit: () => _delProduit(index),
+      body: produits.isEmpty
+          ? const Center(child: Text('Aucun produit ajouté.'))
+          : ListView.builder(
+              itemCount: produits.length,
+              itemBuilder: (context, index) {
+                final produit = produits[index];
+                return ListTile(
+                  leading: produit.photo.isNotEmpty
+                      ? Image.file(File(produit.photo), width: 60, height: 60, fit: BoxFit.cover)
+                      : const Icon(Icons.image_not_supported),
+                  title: Text(produit.libelle),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ProduitDetails(produit: produit),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddProduitForm(onAddProduit: saveProduit),
+            ),
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _ouvrirDialogAjout,
         child: const Icon(Icons.add),
       ),
     );
